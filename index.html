@@ -15,8 +15,8 @@
 <title>Ski 2026 · Menus et souvenirs</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;600;800&family=Caveat:wght@600&family=Grenze+Gotisch:wght@800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="album.css?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;600;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="album.css?v=4">
 <style>
 /*
 VOICE  : convivial, pratique ; la cuisine commune d'un chalet pour une semaine de ski.
@@ -197,7 +197,7 @@ html.modal-open{overflow:hidden}
 .ti em{display:block;font-style:normal;font-size:14px;color:var(--muted)}
 .chev{flex:none;width:22px;height:22px;color:#9aaabb}
 .back{display:inline-flex;align-items:center;gap:4px;margin-top:16px;border:0;background:none;padding:6px 0;font-weight:800;color:var(--blue);font-size:15px}
-#album h2{font-size:34px;margin-top:6px;color:var(--al-title)}
+#album{--al-title:#16406b;--al-line:#f2762e;--al-font:"Bricolage Grotesque",system-ui,sans-serif}
 #album .sub{margin:2px 0 14px;color:var(--muted)}
 .addph{position:relative;overflow:hidden}
 .addph input{position:absolute;inset:0;opacity:0;cursor:pointer}
@@ -301,19 +301,12 @@ html.lock #gate{position:fixed;inset:0;z-index:6000;display:grid;place-items:cen
 
   <!-- Souvenirs -->
   <section class="view" id="v-souvenirs" hidden>
-    <div id="hub">
-      <div class="pagehead"><div><h2>Nos souvenirs</h2><p>Choisis un voyage pour voir ses photos. Tu peux ajouter des photos à l'album du ski ; ceux des autres voyages sont en consultation.</p></div></div>
-      <div id="trips"></div>
-    </div>
-    <div id="album" hidden>
-      <button class="back" id="albBack">‹ Tous les voyages</button>
-      <h2 id="albT"></h2>
-      <p class="sub"><span id="albSub"></span> <a id="albSite" target="_blank" rel="noopener">· ouvrir le site du voyage</a></p>
-      <div class="row-btns">
+    <div id="album">
+      <div class="pagehead"><div><h2>Nos souvenirs du ski</h2><p>L'album photo du groupe : chacun ajoute ses photos, avec une légende s'il veut. Tout le monde les voit aussitôt.</p></div></div>
+      <div class="row-btns" style="margin-top:14px">
         <label class="btn go addph" id="albAdd"><svg><use href="#i-photo"/></svg>Ajouter des photos<input type="file" id="albFile" accept="image/*" multiple></label>
         <button class="btn" id="albShare"><svg><use href="#i-share"/></svg>Partager l'album</button>
       </div>
-      <p class="small" id="albRo" hidden>👀 En consultation : les photos de ce voyage s'ajoutent et se modifient depuis son propre site.</p>
       <p class="sync" id="albSync"></p>
       <div id="albGrid"></div>
     </div>
@@ -382,6 +375,6 @@ html.lock #gate{position:fixed;inset:0;z-index:6000;display:grid;place-items:cen
 <script>
 document.getElementById("snow").innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 4.6 + 2) % 100}%;width:${3 + i % 3}px;height:${3 + i % 3}px;animation-duration:${6 + i % 5 * 1.6}s;animation-delay:-${(i * 0.9) % 8}s;--dx:${(i % 2 ? 1 : -1) * (8 + i % 3 * 10)}px"></i>`).join("");
 </script>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

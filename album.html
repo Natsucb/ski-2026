@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Grenze+Gotisch:wght@800&family=Figtree:wght@400;600;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="album.css?v=3">
+<link rel="stylesheet" href="album.css?v=4">
 <style>
 /* Page à partager : seulement l'album d'un voyage (lien album.html#t=voyage&k=clé). */
 :root{--bg:#f6f8fb;--ink:#14202c;--muted:#6b7a88;--c:#16406b;--l:#f2762e}
@@ -67,8 +67,8 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px cal
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getFirestore, collection, doc, getDoc, onSnapshot, query, orderBy, limit, getCountFromServer } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { renderGrid, lightbox, wireGrid, sortPhotos, readFull } from "./album-ui.js?v=3";
-import { CONFIG, TRIPS } from "./trips.js?v=3";
+import { renderGrid, lightbox, wireGrid, sortPhotos, readFull } from "./album-ui.js?v=4";
+import { CONFIG, TRIPS } from "./trips.js?v=4";
 
 const $ = s => document.querySelector(s);
 $("#snow").innerHTML = Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 4.1 + 2) % 100}%;width:${3 + i % 4}px;height:${3 + i % 4}px;animation-duration:${6 + i % 5 * 1.7}s;animation-delay:-${(i * 0.9) % 8}s;--dx:${(i % 2 ? 1 : -1) * (10 + i % 3 * 12)}px"></i>`).join("");
