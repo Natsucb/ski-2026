@@ -145,6 +145,25 @@ html.modal-open{overflow:hidden}
 .items .empty{padding:14px;color:var(--muted);font-size:14px}
 
 /* ---------- Courses ---------- */
+.pages{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:14px 16px 10px;
+  background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pages::-webkit-scrollbar{display:none}
+.pchip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:3px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px;white-space:nowrap}
+.pchip .av{margin-left:-10px}
+.pchip em{font-style:normal;font-size:12px;font-weight:800;background:var(--orange);color:#fff;border-radius:999px;padding:0 7px;min-width:20px;text-align:center}
+.pchip.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.pchip.sel .av{border-color:#fff}
+.pchip.add,.chip.add{border-style:dashed;color:var(--blue);padding-left:12px}
+.pchip svg,.chip svg{width:16px;height:16px}
+#shopT{display:flex;align-items:center;gap:10px}
+#shopT .av{width:34px;height:34px;font-size:17px;border:0}
+.ptools{margin-top:10px}
+.ptools .btn{min-height:36px;font-size:13px;padding:0 12px}
+.it .pg{flex:none;display:inline-flex;align-items:center;gap:5px;max-width:110px;min-height:30px;padding:2px 10px 2px 3px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:13px;font-weight:700}
+.it .pg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .pg .av{width:22px;height:22px;font-size:11px;border:0}
+.it .pg.none{padding-left:10px;color:var(--orange2);background:#fff2e9;border-color:#ffd9c2}
+.pagehead{margin-top:8px}
 .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:22px;flex-wrap:wrap}
 .pagehead h2{font-size:28px}
 .pagehead p{margin:2px 0 0;color:var(--muted);font-size:14px}
@@ -265,8 +284,10 @@ html.lock #gate{position:fixed;inset:0;z-index:6000;display:grid;place-items:cen
 
   <!-- Courses -->
   <section class="view" id="v-courses" hidden>
-    <div class="pagehead"><div><h2>Liste de courses</h2><p id="shopN"></p></div>
+    <div class="pages" id="pages" aria-label="Pages de courses"></div>
+    <div class="pagehead"><div><h2 id="shopT">Liste de courses</h2><p id="shopN"></p></div>
       <button class="btn" id="sCopy"><svg><use href="#i-share"/></svg>Envoyer la liste</button></div>
+    <div class="row-btns ptools" id="pTools" hidden><button class="btn" id="pRen">Renommer la page</button><button class="btn" id="pDel">Supprimer la page</button></div>
     <p class="sync menus"></p>
     <form class="addbox" id="sAdd">
       <select id="sMeal" aria-label="Pour quel repas"></select>
@@ -335,6 +356,13 @@ html.lock #gate{position:fixed;inset:0;z-index:6000;display:grid;place-items:cen
   <p class="small">Tout s'enregistre tout seul et s'affiche aussitôt chez les autres.</p>
 </div></div>
 
+<!-- Qui achète -->
+<div class="modal" id="mPg" hidden><div class="box">
+  <div class="sh" style="position:static;padding-top:0"><h3 id="mPgT">Qui achète ?</h3><button class="xb" id="mPgX" aria-label="Fermer">✕</button></div>
+  <p class="small">L'article ira sur la page de courses de cette personne.</p>
+  <div class="chips" id="mPgL"></div>
+</div></div>
+
 <!-- Profil -->
 <div class="modal" id="mMe" hidden><div class="box">
   <h3>Mon prénom</h3><p class="small">Il apparaît sur les repas que tu prépares et les photos que tu ajoutes.</p>
@@ -353,6 +381,6 @@ html.lock #gate{position:fixed;inset:0;z-index:6000;display:grid;place-items:cen
 <script>
 document.getElementById("snow").innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 4.6 + 2) % 100}%;width:${3 + i % 3}px;height:${3 + i % 3}px;animation-duration:${6 + i % 5 * 1.6}s;animation-delay:-${(i * 0.9) % 8}s;--dx:${(i % 2 ? 1 : -1) * (8 + i % 3 * 10)}px"></i>`).join("");
 </script>
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

@@ -91,7 +91,8 @@ $("#mMeOut").addEventListener("click", async () => { if (!confirm("Te déconnect
 
 // ---------- Données en direct ----------
 const meals = new Map();   // id -> { who, dish, recipe, link, n, off, by }
-let items = [];            // { id, meal, text, qty, ok, o, by }
+let items = [];            // { id, meal, text, qty, ok, o, by, page }
+const pages = new Map();   // id -> { name, o } : une page de courses par personne
 let ready = { m: false, c: false };
 
 function listen(){
@@ -110,6 +111,10 @@ function listen(){
     if (!firstC && !snap.metadata.hasPendingWrites) notify(snap, "les courses");
     firstC = false;
   }, () => sync("Courses indisponibles (règles Firebase à mettre à jour ?).", true)));
+  unsubs.push(onSnapshot(collection(db, "ski_pages"), snap => {
+    pages.clear(); snap.forEach(d => pages.set(d.id, d.data()));
+    render();
+  }, () => {}));
 }
 function notify(snap, what){
   const who = new Set();
@@ -124,14 +129,17 @@ function sync(txt, off){ $$(".sync.menus").forEach(el => { el.textContent = txt;
 
 const saveMeal = (id, patch) => setDoc(doc(db, "ski_repas", id), { ...patch, by: myName().slice(0, 20), t: serverTimestamp() }, { merge: true })
   .catch(() => toast("Le changement n'a pas pu être enregistré."));
-function addItem(meal, text, qty){
+function addItem(meal, text, qty, page = ""){
   text = text.trim().slice(0, 120); qty = (qty || "").trim().slice(0, 30);
   if (!text) return false;
-  setDoc(doc(collection(db, "ski_courses")), { meal, text, qty, ok: false, o: Date.now(), by: myName().slice(0, 20) })
+  setDoc(doc(collection(db, "ski_courses")), { meal, text, qty, ok: false, o: Date.now(), by: myName().slice(0, 20), page })
     .catch(() => toast("L'article n'a pas pu être ajouté."));
   return true;
 }
 const tickItem = (id, ok) => updateDoc(doc(db, "ski_courses", id), { ok, by: myName().slice(0, 20) }).catch(() => toast("Pas enregistré."));
+const setPage = (id, page) => updateDoc(doc(db, "ski_courses", id), { page, by: myName().slice(0, 20) }).catch(() => toast("Pas enregistré."));
+const pageOf = i => (i.page && pages.get(i.page)) || null;
+const sortedPages = () => [...pages.entries()].sort((a, b) => (a[1].o || 0) - (b[1].o || 0));
 const delItem = id => deleteDoc(doc(db, "ski_courses", id)).catch(() => toast("Pas supprimé."));
 
 // Prénoms connus : ceux qui cuisinent déjà, ceux qui ont ajouté quelque chose, et moi
@@ -139,6 +147,7 @@ function people(){
   const s = new Set([myName()].filter(Boolean));
   meals.forEach(m => { (m.who || []).forEach(n => s.add(n)); m.by && s.add(m.by); });
   items.forEach(i => i.by && s.add(i.by));
+  pages.forEach(p => p.name && s.add(p.name));
   return [...s].sort((a, b) => a.localeCompare(b, "fr"));
 }
 
@@ -216,7 +225,9 @@ function renderEditor(){
   $("#fItems").innerHTML = its.map(itemRow).join("") || `<li class="empty">Rien pour l'instant : ajoute ce qu'il faut acheter.</li>`;
 }
 function itemRow(i){
+  const p = pageOf(i);
   return `<li class="it${i.ok ? " ok" : ""}"><label><input type="checkbox" data-tick="${i.id}"${i.ok ? " checked" : ""}><span>${esc(i.text)}${i.qty ? ` <em>${esc(i.qty)}</em>` : ""}</span></label>
+    <button class="pg${p ? "" : " none"}" data-pg="${i.id}" aria-label="Qui achète ${esc(i.text)} ?">${p ? av(p.name) + `<span>${esc(p.name)}</span>` : "À qui ?"}</button>
     <button class="x" data-del="${i.id}" aria-label="Retirer ${esc(i.text)}">✕</button></li>`;
 }
 
@@ -252,6 +263,7 @@ $("#fAddItem").addEventListener("submit", e => {
 });
 function wireItems(el){
   el.addEventListener("change", e => { const c = e.target.closest("[data-tick]"); if (c) tickItem(c.dataset.tick, c.checked); });
+  el.addEventListener("click", e => { const g = e.target.closest("[data-pg]"); if (g) pickPage(g.dataset.pg); });
   el.addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (b) { const i = items.find(x => x.id === b.dataset.del); if (i && confirm(`Retirer « ${i.text} » de la liste ?`)) delItem(i.id); } });
 }
 wireItems($("#fItems"));
@@ -263,44 +275,109 @@ $("#fCopy").addEventListener("click", () => {
   shareText(`Repas du ${mealName(openId)}`, txt);
 });
 
-// ---------- Onglet Courses ----------
+// ---------- Onglet Courses : une liste commune et une page par personne ----------
 const hideDone = () => ls.get("hideDone", false);
+const curPage = () => { const v = ls.get("page", "all"); return v === "all" || v === "none" || pages.has(v) ? v : "all"; };
+const inView = (i, v = curPage()) => v === "all" ? true : v === "none" ? !pageOf(i) : i.page === v;
 function renderShop(){
-  const groups = [...MEALS.map(m => m.id), "divers"].map(id => ({ id, its: items.filter(i => i.meal === id && (!hideDone() || !i.ok)), all: items.filter(i => i.meal === id) }))
-    .filter(g => g.all.length);
-  const left = items.filter(i => !i.ok).length;
-  $("#shopN").textContent = items.length ? `${left} à acheter sur ${items.length}` : "";
+  const v = curPage(), mine = items.filter(i => inView(i, v));
+  // barre des pages
+  const cnt = f => { const l = items.filter(f); const left = l.filter(i => !i.ok).length; return left ? `<em>${left}</em>` : ""; };
+  const none = items.filter(i => !pageOf(i)).length;
+  $("#pages").innerHTML = `<button class="pchip${v === "all" ? " sel" : ""}" data-page="all">Tout${cnt(() => true)}</button>`
+    + sortedPages().map(([id, p]) => `<button class="pchip${v === id ? " sel" : ""}" data-page="${id}">${av(p.name)}${esc(p.name)}${cnt(i => i.page === id)}</button>`).join("")
+    + (none && pages.size ? `<button class="pchip${v === "none" ? " sel" : ""}" data-page="none">Sans acheteur${cnt(i => !pageOf(i))}</button>` : "")
+    + `<button class="pchip add" id="pNew"><svg><use href="#i-plus"/></svg>Nouvelle page</button>`;
+  const p = pages.get(v);
+  $("#shopT").innerHTML = p ? `${av(p.name)}Courses de ${esc(p.name)}` : v === "none" ? "Sans acheteur" : "Liste de courses";
+  $("#pTools").hidden = !p;
+  const left = mine.filter(i => !i.ok).length;
+  $("#shopN").textContent = mine.length ? `${left} à acheter sur ${mine.length}` : "";
+  $("#sItem").placeholder = p ? `Article pour ${p.name}` : "Article (ex. reblochon)";
   $("#fHide").checked = hideDone();
+  const groups = [...MEALS.map(m => m.id), "divers"].map(id => ({ id, its: mine.filter(i => i.meal === id && (!hideDone() || !i.ok)), all: mine.filter(i => i.meal === id) }))
+    .filter(g => g.all.length);
   $("#shop").innerHTML = groups.map(g => {
-    const v = meals.get(g.id) || {}, done = g.all.filter(i => i.ok).length;
+    const m = meals.get(g.id) || {}, done = g.all.filter(i => i.ok).length;
     const head = g.id === "divers" ? `<b>Divers</b><small>Pour tout le séjour : petit-déj, café, apéro…</small>`
-      : `<b>${esc(mealName(g.id))}</b><small>${esc([v.dish, v.who && v.who.length ? "par " + v.who.join(", ") : ""].filter(Boolean).join(" · ") || "Menu à définir")}</small>`;
+      : `<b>${esc(mealName(g.id))}</b><small>${esc([m.dish, m.who && m.who.length ? "par " + m.who.join(", ") : ""].filter(Boolean).join(" · ") || "Menu à définir")}</small>`;
     return `<section class="grp${done === g.all.length ? " done" : ""}"><header>${head}<span class="cnt">${done}/${g.all.length}</span></header>
       <ul class="items">${g.its.map(itemRow).join("") || `<li class="empty">Tout est acheté 🎉</li>`}</ul></section>`;
-  }).join("") || `<div class="emptybig"><b>La liste est vide</b>Ajoute des articles ici, ou depuis la fiche d'un repas dans l'onglet Menus.</div>`;
+  }).join("") || (p ? `<div class="emptybig"><b>La page de ${esc(p.name)} est vide</b>Ajoute ses articles ci-dessus, ou touche « À qui ? » sur un article de la liste « Tout » pour le lui donner.</div>`
+    : `<div class="emptybig"><b>La liste est vide</b>Ajoute des articles ici, ou depuis la fiche d'un repas dans l'onglet Menus.</div>`);
   // choix du repas pour un nouvel article
   const sel = $("#sMeal"), keep = sel.value || ls.get("shopMeal", "divers");
   sel.innerHTML = `<option value="divers">Divers (tout le séjour)</option>` + DAYS.map(d => `<optgroup label="${d.long} ${d.n}">${SLOTS.map(s => {
-    const id = `${d.id}-${s.id}`, v = meals.get(id) || {};
-    return `<option value="${id}">${d.short} ${d.n} · ${s.label}${v.dish ? " · " + esc(v.dish.slice(0, 30)) : ""}</option>`; }).join("")}</optgroup>`).join("");
+    const id = `${d.id}-${s.id}`, m = meals.get(id) || {};
+    return `<option value="${id}">${d.short} ${d.n} · ${s.label}${m.dish ? " · " + esc(m.dish.slice(0, 30)) : ""}</option>`; }).join("")}</optgroup>`).join("");
   sel.value = keep;
+  if (pickFor) renderPicker();
 }
 wireItems($("#shop"));
+$("#pages").addEventListener("click", e => {
+  if (e.target.closest("#pNew")) { newPage(); return; }
+  const b = e.target.closest("[data-page]"); if (b) { ls.set("page", b.dataset.page); renderShop(); }
+});
+async function newPage(assign){
+  const taken = new Set([...pages.values()].map(p => p.name.toLowerCase()));
+  const sug = taken.has(myName().toLowerCase()) ? "" : myName();
+  const n = (prompt("Nom de la nouvelle page (le prénom de celui qui fait ces courses) :", sug) || "").trim().slice(0, 20);
+  if (!n) return;
+  const ex = [...pages.entries()].find(([, p]) => p.name.toLowerCase() === n.toLowerCase());
+  const ref = ex ? null : doc(collection(db, "ski_pages"));
+  const id = ex ? ex[0] : ref.id;
+  if (ref) setDoc(ref, { name: n, o: Date.now(), by: myName().slice(0, 20) }).catch(() => toast("La page n'a pas pu être créée (règles Firebase à mettre à jour ?)."));
+  if (assign) setPage(assign, id);
+  else { ls.set("page", id); renderShop(); }
+}
+$("#pRen").addEventListener("click", () => {
+  const id = curPage(), p = pages.get(id); if (!p) return;
+  const n = (prompt("Nouveau nom de la page :", p.name) || "").trim().slice(0, 20); if (!n || n === p.name) return;
+  updateDoc(doc(db, "ski_pages", id), { name: n, by: myName().slice(0, 20) }).catch(() => toast("Pas enregistré."));
+});
+$("#pDel").addEventListener("click", () => {
+  const id = curPage(), p = pages.get(id); if (!p) return;
+  if (!confirm(`Supprimer la page de ${p.name} ? Ses articles restent dans la liste « Tout », sans acheteur.`)) return;
+  items.filter(i => i.page === id).forEach(i => setPage(i.id, ""));
+  deleteDoc(doc(db, "ski_pages", id)).catch(() => toast("Pas supprimé."));
+  ls.set("page", "all"); renderShop();
+});
 $("#fHide").addEventListener("change", e => { ls.set("hideDone", e.target.checked); renderShop(); });
 $("#sMeal").addEventListener("change", e => ls.set("shopMeal", e.target.value));
 $("#sAdd").addEventListener("submit", e => {
   e.preventDefault();
-  if (addItem($("#sMeal").value, $("#sItem").value, $("#sQty").value)) { $("#sItem").value = ""; $("#sQty").value = ""; $("#sItem").focus(); }
+  const v = curPage();
+  if (addItem($("#sMeal").value, $("#sItem").value, $("#sQty").value, pages.has(v) ? v : "")) { $("#sItem").value = ""; $("#sQty").value = ""; $("#sItem").focus(); }
 });
 $("#sCopy").addEventListener("click", () => {
-  const left = items.filter(i => !i.ok);
+  const v = curPage(), p = pages.get(v);
+  const left = items.filter(i => !i.ok && inView(i, v));
   if (!left.length) { toast("Tout est déjà acheté !"); return; }
   const by = {}; left.forEach(i => (by[i.meal] = by[i.meal] || []).push(i));
-  const txt = "🛒 Courses du ski\n" + [...MEALS.map(m => m.id), "divers"].filter(id => by[id]).map(id =>
+  const title = p ? `Courses de ${p.name}` : "Courses du ski";
+  const txt = `🛒 ${title}\n` + [...MEALS.map(m => m.id), "divers"].filter(id => by[id]).map(id =>
     `\n${id === "divers" ? "Divers" : mealName(id) + ((meals.get(id) || {}).dish ? " (" + meals.get(id).dish + ")" : "")}\n` +
-    by[id].map(i => `☐ ${i.text}${i.qty ? " (" + i.qty + ")" : ""}`).join("\n")).join("\n");
-  shareText("Courses du ski", txt);
+    by[id].map(i => { const q = pageOf(i); return `☐ ${i.text}${i.qty ? " (" + i.qty + ")" : ""}${!p && q ? " → " + q.name : ""}`; }).join("\n")).join("\n");
+  shareText(title, txt);
 });
+
+// Choisir qui achète un article
+let pickFor = null;
+function pickPage(id){ pickFor = id; renderPicker(); $("#mPg").hidden = false; }
+function renderPicker(){
+  const i = items.find(x => x.id === pickFor); if (!i) { $("#mPg").hidden = true; pickFor = null; return; }
+  $("#mPgT").textContent = `Qui achète « ${i.text} » ?`;
+  $("#mPgL").innerHTML = sortedPages().map(([id, p]) => `<button class="chip${i.page === id ? " sel" : ""}" data-set="${id}">${av(p.name)}${esc(p.name)}</button>`).join("")
+    + `<button class="chip${pageOf(i) ? "" : " sel"}" data-set="">Personne</button>`
+    + `<button class="chip add" data-set="+"><svg><use href="#i-plus"/></svg>Nouvelle page</button>`;
+}
+$("#mPgL").addEventListener("click", e => {
+  const b = e.target.closest("[data-set]"); if (!b || !pickFor) return;
+  const id = pickFor; $("#mPg").hidden = true; pickFor = null;
+  if (b.dataset.set === "+") newPage(id); else setPage(id, b.dataset.set);
+});
+$("#mPgX").addEventListener("click", () => { $("#mPg").hidden = true; pickFor = null; });
+$("#mPg").addEventListener("click", e => { if (e.target.id === "mPg") { $("#mPg").hidden = true; pickFor = null; } });
 
 async function shareText(title, text){
   try { if (navigator.share) { await navigator.share({ title, text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }

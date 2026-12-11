@@ -40,12 +40,21 @@ service cloud.firestore {
     // ---------- Ski : un document par article de courses ----------
     match /ski_courses/{id} {
       allow read, delete: if voyageur();
-      allow create, update: if voyageur() && request.resource.data.keys().hasOnly(['meal', 'text', 'qty', 'ok', 'o', 'by'])
+      allow create, update: if voyageur() && request.resource.data.keys().hasOnly(['meal', 'text', 'qty', 'ok', 'o', 'by', 'page'])
+        && txt(request.resource.data, 'page', 40)
         && request.resource.data.meal is string && request.resource.data.meal.matches('d(19|2[0-4])-(midi|soir)|divers')
         && request.resource.data.text is string && request.resource.data.text.size() <= 120
         && request.resource.data.qty is string && request.resource.data.qty.size() <= 30
         && request.resource.data.ok is bool && request.resource.data.o is number
         && request.resource.data.by is string && request.resource.data.by.size() <= 20;
+    }
+
+    // ---------- Ski : une page de courses par personne ----------
+    match /ski_pages/{id} {
+      allow read, delete: if voyageur();
+      allow create, update: if voyageur() && request.resource.data.keys().hasOnly(['name', 'o', 'by'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
+        && request.resource.data.o is number && txt(request.resource.data, 'by', 20);
     }
 
     // ---------- Souvenirs de tous les voyages ----------
