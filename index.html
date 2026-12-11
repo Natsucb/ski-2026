@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;600;800&family=Caveat:wght@600&family=Grenze+Gotisch:wght@800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="album.css?v=1">
+<link rel="stylesheet" href="album.css?v=3">
 <style>
 /*
 VOICE  : convivial, pratique ; la cuisine commune d'un chalet pour une semaine de ski.
@@ -250,7 +250,7 @@ html.lock #gate{position:fixed;inset:0;z-index:6000;display:grid;place-items:cen
   <div class="gb">
     <img src="icon-192.png" alt="">
     <h1>Ski 2026</h1>
-    <p>Les menus du chalet et nos souvenirs. Entre ton prénom et le mot de passe du groupe.</p>
+    <p>Les menus du chalet et nos souvenirs. Entre ton prénom et le mot de passe du groupe ski.</p>
     <input type="text" id="gName" placeholder="Ton prénom" autocomplete="given-name" maxlength="20">
     <input type="password" id="gPw" placeholder="Mot de passe" autocomplete="current-password">
     <button id="gBtn">Entrer</button>
@@ -302,7 +302,7 @@ html.lock #gate{position:fixed;inset:0;z-index:6000;display:grid;place-items:cen
   <!-- Souvenirs -->
   <section class="view" id="v-souvenirs" hidden>
     <div id="hub">
-      <div class="pagehead"><div><h2>Nos souvenirs</h2><p>Choisis un voyage pour voir ses photos.</p></div></div>
+      <div class="pagehead"><div><h2>Nos souvenirs</h2><p>Choisis un voyage pour voir ses photos. Tu peux ajouter des photos à l'album du ski ; ceux des autres voyages sont en consultation.</p></div></div>
       <div id="trips"></div>
     </div>
     <div id="album" hidden>
@@ -310,9 +310,10 @@ html.lock #gate{position:fixed;inset:0;z-index:6000;display:grid;place-items:cen
       <h2 id="albT"></h2>
       <p class="sub"><span id="albSub"></span> <a id="albSite" target="_blank" rel="noopener">· ouvrir le site du voyage</a></p>
       <div class="row-btns">
-        <label class="btn go addph"><svg><use href="#i-photo"/></svg>Ajouter des photos<input type="file" id="albFile" accept="image/*" multiple></label>
+        <label class="btn go addph" id="albAdd"><svg><use href="#i-photo"/></svg>Ajouter des photos<input type="file" id="albFile" accept="image/*" multiple></label>
         <button class="btn" id="albShare"><svg><use href="#i-share"/></svg>Partager l'album</button>
       </div>
+      <p class="small" id="albRo" hidden>👀 En consultation : les photos de ce voyage s'ajoutent et se modifient depuis son propre site.</p>
       <p class="sync" id="albSync"></p>
       <div id="albGrid"></div>
     </div>
@@ -381,6 +382,6 @@ html.lock #gate{position:fixed;inset:0;z-index:6000;display:grid;place-items:cen
 <script>
 document.getElementById("snow").innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 4.6 + 2) % 100}%;width:${3 + i % 3}px;height:${3 + i % 3}px;animation-duration:${6 + i % 5 * 1.6}s;animation-delay:-${(i * 0.9) % 8}s;--dx:${(i % 2 ? 1 : -1) * (8 + i % 3 * 10)}px"></i>`).join("");
 </script>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

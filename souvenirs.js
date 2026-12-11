@@ -3,8 +3,8 @@
 // albums/{clé}/photos (miniature + légende) et albums/{clé}/full (photo en grand)
 // sont aussi lisibles par ceux qui ont le lien de partage (album.html).
 import { doc, getDoc, getDocFromServer, setDoc, updateDoc, collection, onSnapshot, writeBatch, Bytes, query, orderBy, limit, getCountFromServer } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
-import { renderGrid, lightbox, wireGrid, sortPhotos, readFull, FULL_PARTS, esc } from "./album-ui.js?v=1";
-import { TRIPS } from "./trips.js?v=1";
+import { renderGrid, lightbox, wireGrid, sortPhotos, readFull, FULL_PARTS, esc } from "./album-ui.js?v=3";
+import { TRIPS, OWN } from "./trips.js?v=3";
 
 const $ = s => document.querySelector(s);
 const CHUNK = 900000, CHUNK_B = 990000; // un document Firestore ne dépasse pas 1 Mo
@@ -36,6 +36,7 @@ async function tripKey(t){
   try { snap = await getDocFromServer(ref); }
   catch (e) { snap = await getDoc(ref); if (!snap.exists()) throw e; }
   let k = snap.exists() ? snap.data().key : "";
+  if (!k && t.id !== OWN) return ""; // album d'un autre voyage pas encore créé
   if (!k) {
     k = rid(24);
     try { await setDoc(ref, { key: k }); }
@@ -55,6 +56,7 @@ async function watchTrip(t){
     if (!retry) { retry = () => { window.removeEventListener("online", retry); retry = null; TRIPS.forEach(x => hub[x.id] && hub[x.id].err && watchTrip(x)); }; window.addEventListener("online", retry); }
     return;
   }
+  if (!k) { st.n = 0; renderHub(); return; }
   const col = collection(ctx.db, "albums", k, "photos");
   hubUnsubs.push(onSnapshot(query(col, orderBy("t", "desc"), limit(3)), snap => {
     st.covers = snap.docs.map(d => d.data()).filter(p => safe(p.thumb));
@@ -92,15 +94,19 @@ async function openAlbum(id, push = true){
   $("#albSub").textContent = t.sub;
   $("#albSite").hidden = t.site === "./"; $("#albSite").href = t.site;
   $("#albGrid").innerHTML = "";
+  const mine = t.id === OWN;
+  $("#albAdd").hidden = !mine; $("#albRo").hidden = mine;
   $("#hub").hidden = true; a.hidden = false; scrollTo(0, 0);
   state("Ouverture de l'album…", true);
   try { key = await tripKey(t); }
   catch (e) { if (trip === t) state("Album indisponible pour l'instant (pas de réseau ?).", true); return; }
   if (trip !== t) return;
+  if (!key) { state(""); $("#albGrid").innerHTML = `<div class="al-empty"><b>Pas encore de photos</b>Elles s'ajoutent depuis le site de ce voyage.</div>`; return; }
   let first = true;
   unsub = onSnapshot(collection(ctx.db, "albums", key, "photos"), { includeMetadataChanges: true }, snap => {
     photos = sortPhotos(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    renderGrid($("#albGrid"), photos, `<div class="al-empty"><b>L'album est encore vide</b>Ajoutez la première photo : tout le monde la verra aussitôt.</div>`);
+    renderGrid($("#albGrid"), photos, mine ? `<div class="al-empty"><b>L'album est encore vide</b>Ajoutez la première photo : tout le monde la verra aussitôt.</div>`
+      : `<div class="al-empty"><b>Pas encore de photos</b>Elles s'ajoutent depuis le site de ce voyage.</div>`);
     lb && lb.update(photos);
     if (!first && !snap.metadata.hasPendingWrites) {
       const who = new Set();
@@ -226,7 +232,7 @@ function closePicker(){
   $("#mPh").hidden = true; $("#mPhL").innerHTML = "";
 }
 async function upload(){
-  if (!key) { ctx.toast("L'album n'est pas encore prêt : réessayez dans un instant."); return; }
+  if (!key || !trip || trip.id !== OWN) { ctx.toast("L'album n'est pas encore prêt : réessayez dans un instant."); return; }
   const k = key;
   const items = pendingFiles.map((p, i) => ({ file: p.file, cap: ($(`[data-cap="${i}"]`).value || "").trim().slice(0, 300) }));
   $("#mPhOk").disabled = true; $("#mPhNo").disabled = true;
@@ -256,9 +262,11 @@ async function upload(){
 }
 
 // ---------- Partager l'album ----------
+// Le lien ouvre l'album de ce voyage ; « Tous nos albums » y montre aussi ceux des autres voyages, en consultation
 async function share(){
   if (!key || !trip) { ctx.toast("L'album n'est pas encore prêt : réessayez dans un instant."); return; }
-  const url = new URL(`album.html#t=${trip.id}&k=${key}`, location.href).href;
+  const all = await Promise.all(TRIPS.map(x => tripKey(x).then(k => k ? `&${x.id}=${k}` : "", () => "")));
+  const url = new URL(`album.html#t=${trip.id}${all.join("")}`, location.href).href;
   const data = { title: trip.share, text: trip.shareText, url };
   try { if (navigator.share) { await navigator.share(data); return; } } catch (e) { if (e && e.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(url); ctx.toast("Lien de l'album copié : collez-le dans la conversation du groupe."); }
@@ -269,9 +277,9 @@ function wire(){
   wired = true;
   lb = lightbox({
     getFull: id => { const k = key; return readFull(async d => { const s = await getDoc(doc(ctx.db, "albums", k, "full", d)); return s.exists() ? s.data() : null; }, id); },
-    actions: () => `<button data-act="cap">Modifier la légende</button><button data-act="del">Supprimer</button>`,
+    actions: () => trip && trip.id === OWN ? `<button data-act="cap">Modifier la légende</button><button data-act="del">Supprimer</button>` : "",
     onAction: async (act, p) => {
-      if (!key) return;
+      if (!key || !trip || trip.id !== OWN) return;
       if (act === "cap") {
         const c = prompt("Légende de la photo :", p.cap || ""); if (c == null) return;
         updateDoc(doc(ctx.db, "albums", key, "photos", p.id), { cap: c.trim().slice(0, 300) }).catch(() => ctx.toast("La légende n'a pas pu être enregistrée."));

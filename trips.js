@@ -11,8 +11,10 @@ export const CONFIG = {
   appId: "1:681709823564:web:4956b5dab5fa50029fb6e9",
 };
 
-// Comptes qui ouvrent l'appli : celui du ski, puis celui de la famille (même mot de passe que Strasbourg).
-export const EMAILS = ["ski@strasbourg-noel.local", "famille@strasbourg-noel.local"];
+// Compte qui ouvre l'appli du ski. Chaque site ne peut modifier que son propre album ;
+// les albums des autres voyages se consultent seulement.
+export const EMAILS = ["ski@strasbourg-noel.local"];
+export const OWN = "ski"; // le voyage de ce site
 
 export const TRIPS = [
   {

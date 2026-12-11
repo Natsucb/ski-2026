@@ -1,8 +1,8 @@
 // Appli du ski : mot de passe d'accès, menus du séjour (qui cuisine, quoi, courses, recette)
 // et souvenirs de tous nos voyages. Firebase : collections « ski_repas » (un document par repas)
 // et « ski_courses » (un document par article, pour cocher à plusieurs sans s'écraser).
-import { startSouvenirs, stopSouvenirs } from "./souvenirs.js?v=1";
-import { CONFIG, EMAILS } from "./trips.js?v=1";
+import { startSouvenirs, stopSouvenirs } from "./souvenirs.js?v=3";
+import { CONFIG, EMAILS } from "./trips.js?v=3";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
