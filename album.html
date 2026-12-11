@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16406b">
+<meta name="robots" content="noindex">
+<title>Nos souvenirs</title>
+<meta name="description" content="L'album photo de notre voyage, en direct.">
+<meta property="og:title" content="Nos souvenirs">
+<meta property="og:description" content="L'album photo de notre voyage, en direct.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Grenze+Gotisch:wght@800&family=Figtree:wght@400;600;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="album.css?v=1">
+<style>
+/* Page à partager : seulement l'album d'un voyage (lien album.html#t=voyage&k=clé). */
+:root{--bg:#f6f8fb;--ink:#14202c;--muted:#6b7a88;--c:#16406b;--l:#f2762e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+.hero{position:relative;overflow:hidden;color:#fff;text-align:center;padding:calc(env(safe-area-inset-top) + 34px) 18px 40px;
+  background:radial-gradient(circle at 50% -30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 70%,#000))}
+.hero .k{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--l)}
+.hero h1{margin:6px 0 0;font-size:clamp(40px,11vw,66px);line-height:1;text-shadow:0 3px 18px rgba(0,0,0,.25)}
+.hero p{margin:8px auto 0;font:600 clamp(22px,6vw,28px)/1.1 Caveat,cursive;opacity:.95}
+.live{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.16);font-size:14px;font-weight:700}
+.live:before{content:"";width:8px;height:8px;border-radius:50%;background:#7fd1a6;box-shadow:0 0 8px #7fd1a6}
+.live.off:before{background:var(--l);box-shadow:none}
+.snow{position:absolute;inset:0;pointer-events:none}
+.snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--dx),330px)}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}}
+main{max-width:920px;margin:auto;padding:4px 16px calc(env(safe-area-inset-bottom) + 30px)}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px calc(env(safe-area-inset-bottom) + 30px)}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="snow" id="snow" aria-hidden="true"></div>
+  <span class="k" id="sub"></span>
+  <h1 id="title">Nos souvenirs</h1>
+  <p>Nos photos du voyage, en direct</p>
+  <span class="live off" id="live">Chargement de l'album…</span>
+</header>
+<main><div id="grid"></div></main>
+<footer>Les photos apparaissent ici dès que quelqu'un du groupe les ajoute.</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { renderGrid, lightbox, wireGrid, sortPhotos, readFull } from "./album-ui.js?v=1";
+import { CONFIG, TRIPS } from "./trips.js?v=1";
+
+const $ = s => document.querySelector(s);
+$("#snow").innerHTML = Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 4.1 + 2) % 100}%;width:${3 + i % 4}px;height:${3 + i % 4}px;animation-duration:${6 + i % 5 * 1.7}s;animation-delay:-${(i * 0.9) % 8}s;--dx:${(i % 2 ? 1 : -1) * (10 + i % 3 * 12)}px"></i>`).join("");
+
+const h = location.hash;
+const key = (h.match(/k=([a-z0-9]{20,})/) || [])[1];
+const t = TRIPS.find(x => x.id === (h.match(/t=([a-z0-9-]+)/) || [])[1]) || TRIPS[0];
+const r = document.documentElement.style;
+r.setProperty("--c", t.color); r.setProperty("--l", t.line);
+r.setProperty("--al-title", t.color); r.setProperty("--al-line", t.line); r.setProperty("--al-font", t.font);
+$("#title").textContent = `${t.emoji} ${t.title}`; $("#title").style.fontFamily = t.font; $("#sub").textContent = t.sub;
+document.title = t.share; document.querySelector('meta[name="theme-color"]').content = t.color;
+
+const live = (txt, on) => { $("#live").textContent = txt; $("#live").classList.toggle("off", !on); };
+if (!key) {
+  live("Lien incomplet", false);
+  $("#grid").innerHTML = `<div class="al-empty"><b>Ce lien d'album est incomplet</b>Demandez au groupe de vous le renvoyer.</div>`;
+} else {
+  const db = getFirestore(initializeApp(CONFIG));
+  let photos = [];
+  const lb = lightbox({ getFull: id => readFull(async d => { const s = await getDoc(doc(db, "albums", key, "full", d)); return s.exists() ? s.data() : null; }, id) });
+  wireGrid($("#grid"), () => photos, lb);
+  onSnapshot(collection(db, "albums", key, "photos"), { includeMetadataChanges: true }, snap => {
+    photos = sortPhotos(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    renderGrid($("#grid"), photos, `<div class="al-empty"><b>Bientôt nos premières photos</b>Revenez un peu plus tard : elles s'afficheront ici toutes seules.</div>`);
+    lb.update(photos);
+    const n = photos.length;
+    live(snap.metadata.fromCache ? "Hors ligne" : `En direct · ${n} photo${n > 1 ? "s" : ""}`, !snap.metadata.fromCache);
+  }, () => { live("Album indisponible", false); $("#grid").innerHTML = `<div class="al-empty"><b>L'album n'a pas pu s'ouvrir</b>Vérifiez la connexion, ou demandez un nouveau lien.</div>`; });
+}
+</script>
+</body>
+</html>
