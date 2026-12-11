@@ -42,7 +42,7 @@ function tab(v){
   ls.set("tab", v); scrollTo(0, 0);
 }
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) tab(b.dataset.tab); });
-tab(ls.get("tab", "menus"));
+tab(location.hash === "#souvenirs" ? "souvenirs" : ls.get("tab", "menus"));
 
 // ---------- Connexion ----------
 const app = initializeApp(CONFIG);
